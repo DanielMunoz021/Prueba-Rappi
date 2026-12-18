@@ -111,17 +111,17 @@ const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','di
 const fd=d=>`${+d.slice(8,10)} ${MES[+d.slice(5,7)-1]}`;
 const hora12=t=>{let h=+t.slice(11,13),m=t.slice(14,16);const ap=h>=12?'p. m.':'a. m.';h=h%12||12;return `${h}:${m} ${ap}`};
 async function api(u){const r=await fetch(u);if(!r.ok)throw new Error(await r.text());return r.json()}
-let c1,c2,c3,diarios=[],hist=[],incidente=null,dia=null,res='1h';
+let c1,c2,c3,diarios=[],hist=[],incidente=null,dia=null,res='1h',cmp=null;
 
 /* ---------- selector de día y detalle ---------- */
 const RES=[['5min','5 min'],['30min','30 min'],['1h','1 hora'],['1D','1 día']];
 function pintaControles(){
-  $('dias').innerHTML=`<button class="chip ${dia?'':'on'}" onclick="selDia(null)">Todo el periodo</button>`+
-    diarios.map(d=>`<button class="chip ${dia===d.dia?'on':''}" onclick="selDia('${d.dia}')">${fd(d.dia)}</button>`).join('');
+  $('dias').innerHTML=`<button class="chip ${dia||cmp?'':'on'}" onclick="selDia(null)">Todo el periodo</button>`+
+    diarios.map(d=>`<button class="chip ${dia===d.dia||(cmp&&cmp.includes(d.dia))?'on':''}" onclick="selDia('${d.dia}')">${fd(d.dia)}</button>`).join('');
   $('res').innerHTML=RES.map(([v,l])=>`<button class="${res===v?'on':''}" onclick="selRes('${v}')">${l}</button>`).join('');
 }
-function selDia(d){dia=d;res=d?'5min':'1h';pintaControles();cargar();perfil(d)}
-function selRes(v){res=v;pintaControles();cargar()}
+function selDia(d){cmp=null;dia=d;res=d?'5min':'1h';pintaControles();cargar();perfil(d)}
+function selRes(v){cmp=null;res=v;pintaControles();cargar()}
 
 /* ---------- gráfica principal con marca del incidente ---------- */
 const marca={id:'marca',afterDatasetsDraw(ch){
@@ -142,6 +142,21 @@ async function cargar(){
   c1.update('none');
 }
 
+/* ---------- comparar dos días (lo usa el chat) ---------- */
+async function comparar(a,b){
+  cmp=[a,b];dia=null;res='30min';pintaControles();
+  const [sa,sb]=await Promise.all([a,b].map(d=>api('/api/serie?resolucion=30min&inicio='+d+'&fin='+d)));
+  const mp=s=>Object.fromEntries(s.ts.filter(t=>t.slice(0,10)===(s===sa?a:b)).map((t,i)=>[t.slice(11,16),s.v[s.ts.indexOf(t)]]));
+  const ma=mp(sa),mb=mp(sb);const labs=[...new Set([...Object.keys(ma),...Object.keys(mb)])].sort();
+  $('t1').textContent=`Comparación · ${fd(a)} vs ${fd(b)}`;
+  if(c1)c1.destroy();
+  c1=new Chart($('c1'),{type:'line',data:{labels:labs,datasets:[
+    {label:fd(a),data:labs.map(l=>ma[l]??null),borderColor:'#ff441f',backgroundColor:'rgba(255,68,31,.08)',fill:true,pointRadius:0,borderWidth:2,tension:.25,spanGaps:true},
+    {label:fd(b),data:labs.map(l=>mb[l]??null),borderColor:'#16171a',pointRadius:0,borderWidth:2,tension:.25,spanGaps:true}]},
+   options:{plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:c=>' '+c.dataset.label+': '+fmt(c.parsed.y)}}},scales:{x:{ticks:{maxTicksLimit:12,maxRotation:0}},y:{ticks:{callback:v=>fmt(v)}}},interaction:{intersect:false,mode:'index'}}});
+}
+function mostrar(a){if(!a||!a.dia)return;if(a.comparar_con)comparar(a.dia,a.comparar_con);else selDia(a.dia)}
+
 /* ---------- resumen, hallazgos y KPIs ---------- */
 async function resumen(){
   const r=await api('/api/resumen');
@@ -155,10 +170,11 @@ async function hallazgos(){
   incidente=c.length?c.reduce((a,b)=>Math.abs(b.caida_pct)>Math.abs(a.caida_pct)?b:a):null;
   let html=`<div class="in"><div class="e">🏆</div><div><small>Mejor día</small><b>${fd(best.dia)}</b><span>Promedio de ${M(best.promedio)} tiendas visibles</span></div></div>
   <div class="in"><div class="e">⏰</div><div><small>Hora pico habitual</small><b>${pk.hora}:00 – ${pk.hora+1}:00</b><span>Cuando más tiendas están visibles</span></div></div>`;
-  if(incidente)html+=`<div class="in alert"><div class="e">⚠️</div><div><small>Incidente detectado</small><b>−${Math.abs(incidente.caida_pct)} % el ${fd(incidente.momento.slice(0,10))}, ${hora12(incidente.momento)}</b><span>De ${M(incidente.antes)} a ${M(incidente.despues)} tiendas.</span> <a onclick="verIncidente()">Ver en la gráfica →</a></div></div>`;
+  if(incidente)html+=`<div class="in alert"><div class="e">⚠️</div><div><small>Incidente detectado</small><b>−${Math.abs(incidente.caida_pct)} % el ${fd(incidente.momento.slice(0,10))}, ${hora12(incidente.momento)}</b><span>De ${M(incidente.antes)} a ${M(incidente.despues)} tiendas.</span> <a onclick="verIncidente()">Ver en la gráfica →</a><div style="margin-top:8px"><button class="chip" onclick="explicar()">🤖 Explícame este incidente</button></div></div></div>`;
   $('ins').innerHTML=html;
   $('cd').innerHTML='<tr><th>Momento</th><th>Caída</th><th>Antes → Después</th></tr>'+(c.length?c.map(x=>`<tr onclick="verIncidente('${x.momento}')"><td>${fd(x.momento.slice(0,10))} ${hora12(x.momento)}</td><td style="color:var(--red);font-weight:600">−${Math.abs(x.caida_pct)} %</td><td>${fmt(x.antes)} → ${fmt(x.despues)}</td></tr>`).join(''):'<tr><td colspan=3>Sin caídas de ese tamaño</td></tr>');
 }
+function explicar(){verIncidente();enviar(`Explícame el incidente del ${fd(incidente.momento.slice(0,10))} a las ${hora12(incidente.momento)}: cuánto cayó, cuánto tardó en recuperarse y qué significa para los clientes.`)}
 function verIncidente(t){const m=t||incidente.momento;selDia(m.slice(0,10));window.scrollTo({top:0,behavior:'smooth'})}
 
 /* ---------- gráficas por día ---------- */
@@ -206,6 +222,7 @@ function sugerencias(l){$('sug').innerHTML='';l.forEach(s=>{const b=document.cre
 const INICIAL=['¿Cuál fue el mejor día?','¿Qué pasó el 10 de febrero hacia las 3:30 pm?','Compara el 4 y el 8 de febrero','¿A qué hora suele ser el pico?'];
 function siguientes(h){
   const n=(h||[]).map(x=>x.herramienta);
+  if(n.includes('mostrar_en_dashboard'))return['¿Qué pasó a las 3:30 pm ese día?','¿A qué hora fue el pico?'];
   if(n.includes('ranking_dias'))return['Compara el 6 y el 10 de febrero','¿A qué hora fue el pico ese día?'];
   if(n.includes('caidas_bruscas')||n.includes('valor_en_momento'))return['¿Cuánto tardó en recuperarse?','¿Hubo otras caídas importantes?'];
   if(n.includes('comparar_dias'))return['¿Cuál de los dos tuvo la caída más fuerte?','¿A qué hora fue el pico de cada uno?'];
@@ -219,7 +236,10 @@ async function enviar(txt){
   try{
     const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mensajes:hist})});
     const d=await r.json();if(!r.ok)throw new Error(d.detail||'error');
-    w.remove();add(d.respuesta,'b',d.herramientas&&d.herramientas.length?'🔎 Consulté los datos: '+[...new Set(d.herramientas.map(h=>h.herramienta))].join(', '):'');
+    w.remove();const hs=d.herramientas||[];const datos=[...new Set(hs.map(h=>h.herramienta).filter(n=>n!=='mostrar_en_dashboard'))];
+    const acc=hs.filter(h=>h.herramienta==='mostrar_en_dashboard').pop();
+    add(d.respuesta,'b',(datos.length?'🔎 Consulté los datos: '+datos.join(', '):'')+(acc?(datos.length?' · ':'')+'📊 Actualicé la gráfica':''));
+    if(acc)mostrar(acc.args);
     hist.push({role:'assistant',content:d.respuesta});sugerencias(siguientes(d.herramientas));
   }catch(e){w.remove();add('Uy, algo falló al consultar los datos. ¿Lo intentamos de nuevo?','b');sugerencias(INICIAL.slice(0,2))}
   $('go').disabled=false;$('q').focus();

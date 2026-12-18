@@ -21,6 +21,8 @@ Escribe los números con punto de miles (3.208.767), las horas en formato 12 h (
 "6 de febrero". Usa **negrita** solo para la cifra o la fecha clave. Si hay una caída o un hallazgo raro,
 explica qué significa en términos simples (tiendas que dejaron de estar visibles para los clientes).
 Termina, solo cuando sea útil, con una pregunta corta que invite a seguir (por ejemplo, comparar con otro día).
+DASHBOARD: si el usuario pide ver, mostrar o comparar días, llama además a mostrar_en_dashboard y di
+brevemente que ya lo ve en la gráfica (por ejemplo "Ya te lo dejé en la gráfica").
 REGLAS: usa siempre las herramientas para obtener cifras; nunca inventes números. Si piden algo que los datos
 no tienen (por ejemplo, por ciudad o por tienda), dilo con naturalidad y ofrece lo que sí puedes responder.
 Si el mensaje es un saludo o charla, responde breve y amable."""
@@ -39,6 +41,8 @@ HERRAMIENTAS = [
      "input_schema": {"type": "object", "properties": {"momento": {"type": "string"}}, "required": ["momento"]}},
     {"name": "perfil_por_hora", "description": "Promedio por hora del día (0-23); opcional un día concreto.",
      "input_schema": {"type": "object", "properties": {"dia": {"type": "string"}}}},
+    {"name": "mostrar_en_dashboard", "description": "Cambia la gráfica principal del dashboard del usuario. Úsala cuando pida ver, mostrar o comparar días. 'dia' en formato YYYY-MM-DD (entre 2026-02-01 y 2026-02-11); 'comparar_con' es un segundo día opcional para superponer ambas curvas.",
+     "input_schema": {"type": "object", "properties": {"dia": {"type": "string"}, "comparar_con": {"type": "string"}}, "required": ["dia"]}},
     {"name": "caidas_bruscas", "description": "Caídas bruscas de disponibilidad (porcentaje respecto a la ventana anterior).",
      "input_schema": {"type": "object", "properties": {"min_pct": {"type": "number"}, "limite": {"type": "integer"}}}},
 ]
@@ -52,6 +56,12 @@ def ejecutar(nombre, a):
     if nombre == "valor_en_momento": return data.valor_en(a["momento"])
     if nombre == "perfil_por_hora": return data.perfil_horario(a.get("dia"))
     if nombre == "caidas_bruscas": return data.caidas(a.get("min_pct", 30), a.get("limite", 5))
+    if nombre == "mostrar_en_dashboard":
+        validos = {d["dia"] for d in data.diario()}
+        pedidos = [x for x in (a.get("dia"), a.get("comparar_con")) if x]
+        if any(x not in validos for x in pedidos):
+            return {"ok": False, "error": "fecha fuera del rango 2026-02-01 a 2026-02-11"}
+        return {"ok": True, "mensaje": "La gráfica del dashboard ya muestra: " + " vs ".join(pedidos)}
     return {"error": "herramienta desconocida"}
 
 
