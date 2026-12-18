@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Disponibilidad de tiendas · Dashboard + Chatbot</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{--or:#ff441f;--bg:#f6f6f7;--tx:#1d1d1f;--mu:#6b6b72;--bd:#e3e3e6}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,sans-serif;background:var(--bg);color:var(--tx)}
+header{background:#fff;border-bottom:1px solid var(--bd);padding:14px 24px;display:flex;align-items:center;gap:12px}
+header b{color:var(--or);font-size:20px}header span{color:var(--mu);font-size:14px}
+.wrap{display:grid;grid-template-columns:1fr 380px;gap:16px;padding:16px 24px;align-items:start}
+@media(max-width:1000px){.wrap{grid-template-columns:1fr}}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:12px}
+.card{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:14px}
+.kpi small{color:var(--mu);display:block;font-size:12px}.kpi b{font-size:22px}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:12px}
+.filters label{font-size:12px;color:var(--mu);display:flex;flex-direction:column;gap:3px}
+input,select,button{font:inherit;padding:7px 9px;border:1px solid var(--bd);border-radius:8px;background:#fff}
+button.p{background:var(--or);color:#fff;border:0;cursor:pointer}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+@media(max-width:700px){.grid2{grid-template-columns:1fr}}
+h3{margin:0 0 8px;font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:6px 8px;border-bottom:1px solid var(--bd);text-align:right}
+th:first-child,td:first-child{text-align:left}th{color:var(--mu);cursor:pointer;font-weight:600}
+tr.sel td{background:#fff1ee}
+.chat{position:sticky;top:12px;display:flex;flex-direction:column;height:calc(100vh - 100px);min-height:420px}
+#msgs{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:4px}
+.m{max-width:90%;padding:8px 11px;border-radius:12px;font-size:14px;line-height:1.4;white-space:pre-wrap}
+.u{align-self:flex-end;background:var(--or);color:#fff}.b{align-self:flex-start;background:#f0f0f2}
+.t{font-size:11px;color:var(--mu);margin-top:4px}
+.sug{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.sug button{font-size:12px;padding:4px 8px;cursor:pointer}
+.row{display:flex;gap:6px}.row input{flex:1}
+</style></head>
+<body>
+<header><b>Rappi</b><span>Disponibilidad de tiendas · 1–11 feb 2026 · horas de Colombia</span></header>
+<div class="wrap">
+ <main>
+  <div class="kpis" id="kpis"></div>
+  <div class="card filters">
+    <label>Desde<input type="date" id="ini"></label>
+    <label>Hasta<input type="date" id="fin"></label>
+    <label>Resolución<select id="res"><option value="5min">5 min</option><option value="30min">30 min</option><option value="1h" selected>1 hora</option><option value="1D">1 día</option></select></label>
+    <button class="p" onclick="cargar()">Aplicar</button><button onclick="reset()">Todo el periodo</button>
+  </div>
+  <div class="card"><h3>Tiendas visibles en el tiempo (promedio por intervalo)</h3><canvas id="c1" height="110"></canvas></div>
+  <div class="grid2">
+    <div class="card"><h3>Por día: promedio y pico <small style="color:#6b6b72">(clic en un día para ver su curva por hora)</small></h3><canvas id="c2" height="170"></canvas></div>
+    <div class="card"><h3 id="t3">Perfil por hora del día (todos los días)</h3><canvas id="c3" height="170"></canvas></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>Detalle diario</h3><table id="tb"></table></div>
+    <div class="card"><h3>Caídas bruscas (≥15 % entre ventanas de 10 min)</h3><table id="cd"></table></div>
+  </div>
+ </main>
+ <aside class="card chat">
+  <h3>Asistente de datos</h3>
+  <div id="msgs"><div class="m b">Hola 👋 Pregúntame sobre los datos del dashboard: picos, comparaciones entre días, caídas, valores a una hora concreta…</div></div>
+  <div class="sug" id="sug"></div>
+  <div class="row"><input id="q" placeholder="Escribe tu pregunta…" onkeydown="if(event.key==='Enter')enviar()"><button class="p" onclick="enviar()">Enviar</button></div>
+ </aside>
+</div>
+<script>
+const fmt=n=>Number(n).toLocaleString('es-CO');
+let c1,c2,c3,diarios=[],hist=[];
+const $=id=>document.getElementById(id);
+async function api(u){const r=await fetch(u);if(!r.ok)throw new Error(await r.text());return r.json()}
+async function resumen(){
+  const r=await api('/api/resumen');
+  $('ini').min=$('fin').min=r.desde.slice(0,10);$('ini').max=$('fin').max=r.hasta.slice(0,10);
+  $('kpis').innerHTML=[['Promedio',fmt(r.promedio)],['Máximo',fmt(r.maximo)],['Momento del máximo',r.momento_maximo.replace('T',' ').slice(5,16)],['Mínimo',fmt(r.minimo)],['Mediciones',fmt(r.puntos)]]
+   .map(([a,b])=>`<div class="card kpi"><small>${a}</small><b>${b}</b></div>`).join('');
+}
+async function cargar(){
+  const q=new URLSearchParams({resolucion:$('res').value});
+  if($('ini').value)q.set('inicio',$('ini').value);if($('fin').value)q.set('fin',$('fin').value);
+  const s=await api('/api/serie?'+q);
+  const lab=s.ts.map(t=>t.replace('T',' ').slice(5,16));
+  if(c1)c1.destroy();
+  c1=new Chart($('c1'),{type:'line',data:{labels:lab,datasets:[{label:'Tiendas visibles',data:s.v,borderColor:'#ff441f',backgroundColor:'rgba(255,68,31,.08)',fill:true,pointRadius:0,borderWidth:1.5,tension:.2}]},
+   options:{plugins:{legend:{display:false}},scales:{x:{ticks:{maxTicksLimit:10}},y:{ticks:{callback:v=>fmt(v)}}},interaction:{intersect:false,mode:'index'}}});
+}
+async function diario(){
+  diarios=await api('/api/diario');
+  if(c2)c2.destroy();
+  c2=new Chart($('c2'),{type:'bar',data:{labels:diarios.map(d=>d.dia.slice(5)),datasets:[{label:'Promedio',data:diarios.map(d=>d.promedio),backgroundColor:'#ffb199'},{label:'Máximo',data:diarios.map(d=>d.maximo),backgroundColor:'#ff441f'}]},
+   options:{scales:{y:{ticks:{callback:v=>fmt(v)}}},onClick:(e,els)=>{if(els.length)perfil(diarios[els[0].index].dia)}}});
+  $('tb').innerHTML='<tr><th>Día</th><th>Prom.</th><th>Máx.</th><th>Hora pico</th></tr>'+diarios.map(d=>`<tr onclick="perfil('${d.dia}')" style="cursor:pointer"><td>${d.dia}</td><td>${fmt(d.promedio)}</td><td>${fmt(d.maximo)}</td><td>${d.hora_pico}</td></tr>`).join('');
+}
+async function perfil(dia){
+  const p=await api('/api/horario'+(dia?'?dia='+dia:''));
+  $('t3').textContent=dia?`Perfil por hora · ${dia}`:'Perfil por hora del día (todos los días)';
+  if(c3)c3.destroy();
+  c3=new Chart($('c3'),{type:'line',data:{labels:p.map(x=>x.hora+':00'),datasets:[{data:p.map(x=>x.promedio),borderColor:'#1d1d1f',pointRadius:2,tension:.3}]},options:{plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>fmt(v)}}}}});
+}
+async function caidas(){
+  const c=await api('/api/caidas?min_pct=15&limite=8');
+  $('cd').innerHTML='<tr><th>Momento</th><th>Caída</th><th>Antes→Después</th></tr>'+(c.length?c.map(x=>`<tr><td>${x.momento.replace('T',' ').slice(5,16)}</td><td>${x.caida_pct}%</td><td>${fmt(x.antes)}→${fmt(x.despues)}</td></tr>`).join(''):'<tr><td colspan=3>Sin caídas de ese tamaño</td></tr>');
+}
+function reset(){$('ini').value=$('fin').value='';cargar()}
+function add(t,cl,extra){const d=document.createElement('div');d.className='m '+cl;d.textContent=t;
+  if(extra){const e=document.createElement('div');e.className='t';e.textContent=extra;d.appendChild(e)}
+  $('msgs').appendChild(d);$('msgs').scrollTop=1e9;return d}
+async function enviar(txt){
+  const q=txt||$('q').value.trim();if(!q)return;$('q').value='';
+  add(q,'u');hist.push({role:'user',content:q});const w=add('Pensando…','b');
+  try{
+    const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mensajes:hist})});
+    const d=await r.json();if(!r.ok)throw new Error(d.detail||'error');
+    w.remove();add(d.respuesta,'b',d.herramientas&&d.herramientas.length?'🔎 Consultó: '+d.herramientas.map(h=>h.herramienta).join(', '):'');
+    hist.push({role:'assistant',content:d.respuesta});
+  }catch(e){w.textContent='Error: '+e.message}
+}
+['¿Cuál fue el día con más tiendas visibles?','Compara el 4 y el 8 de febrero','¿A qué hora suele ser el pico?','¿Qué pasó el 10 de febrero hacia las 3:30 pm?','¿Cuántas tiendas había el 5 de febrero a las 3 pm?']
+ .forEach(s=>{const b=document.createElement('button');b.textContent=s;b.onclick=()=>enviar(s);$('sug').appendChild(b)});
+resumen();cargar();diario();perfil();caidas();
+</script></body></html>
