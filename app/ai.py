@@ -15,8 +15,15 @@ Los datos son una serie de tiempo de la métrica synthetic_monitoring_visible_st
 (cantidad de tiendas visibles/online), medida cada 10 segundos, del 1 al 11 de febrero de 2026,
 en hora de Colombia. Hay un ciclo diario: sube desde la mañana, pico a media tarde, baja de noche;
 de madrugada no hay mediciones.
-REGLAS: responde SIEMPRE en español, de forma breve. Usa las herramientas para obtener cifras;
-nunca inventes números. Si piden algo fuera de los datos, dilo. Cita fechas y horas concretas."""
+ESTILO: conversa en español, tuteando, como un colega analista que explica con calma. Primero la respuesta
+directa en una frase; luego, si aporta, 1 o 2 datos de apoyo. Máximo 4 o 5 líneas, sin títulos ni tablas.
+Escribe los números con punto de miles (3.208.767), las horas en formato 12 h (4:01 p. m.) y las fechas como
+"6 de febrero". Usa **negrita** solo para la cifra o la fecha clave. Si hay una caída o un hallazgo raro,
+explica qué significa en términos simples (tiendas que dejaron de estar visibles para los clientes).
+Termina, solo cuando sea útil, con una pregunta corta que invite a seguir (por ejemplo, comparar con otro día).
+REGLAS: usa siempre las herramientas para obtener cifras; nunca inventes números. Si piden algo que los datos
+no tienen (por ejemplo, por ciudad o por tienda), dilo con naturalidad y ofrece lo que sí puedes responder.
+Si el mensaje es un saludo o charla, responde breve y amable."""
 
 HERRAMIENTAS = [
     {"name": "resumen_general", "description": "Resumen global: rango de fechas, promedio, mínimo, máximo y momento del máximo.",
@@ -48,14 +55,30 @@ def ejecutar(nombre, a):
     return {"error": "herramienta desconocida"}
 
 
+def _n(x): return f"{int(x):,}".replace(",", ".")
+
+
 def _respaldo(pregunta):
-    """Sin IA: reglas simples por palabras clave (modo degradado)."""
+    """Sin IA: reglas simples por palabras clave (modo degradado), en lenguaje natural."""
     p = pregunta.lower()
+    nota = "\n\n(Modo básico: el asistente de IA no está disponible ahora mismo.)"
     fecha = re.search(r"2026-\d\d-\d\d", p)
-    if fecha: return "[respaldo] " + json.dumps(data.dia_detalle(fecha.group()), ensure_ascii=False), []
-    if "caída" in p or "caida" in p: return "[respaldo] " + json.dumps(data.caidas(30, 5), ensure_ascii=False), []
-    if "hora" in p: return "[respaldo] " + json.dumps(data.perfil_horario(), ensure_ascii=False), []
-    return "[respaldo] " + json.dumps(data.resumen(), ensure_ascii=False), []
+    if fecha:
+        d = data.dia_detalle(fecha.group())
+        if isinstance(d, dict) and "promedio" in d:
+            return (f"El {d.get('dia', fecha.group())} hubo en promedio **{_n(d['promedio'])}** tiendas visibles, "
+                    f"con un pico de **{_n(d['maximo'])}** a las {d.get('hora_pico', '')}." + nota), []
+    if "caída" in p or "caida" in p or "cayó" in p:
+        c = data.caidas(30, 3)
+        if c:
+            lin = "\n".join(f"- {x['momento'][:16]}: bajó {abs(x['caida_pct'])} % ({_n(x['antes'])} → {_n(x['despues'])})" for x in c)
+            return "Estas fueron las caídas más fuertes:\n" + lin + nota, []
+    if "hora" in p or "pico" in p:
+        h = max(data.perfil_horario(), key=lambda x: x["promedio"])
+        return f"En promedio, la hora con más tiendas visibles es las **{h['hora']}:00**, con unas {_n(h['promedio'])} tiendas." + nota, []
+    r = data.resumen()
+    return ("Del 1 al 11 de febrero hubo en promedio **%s** tiendas visibles; el máximo fue **%s** (%s)."
+            % (_n(r["promedio"]), _n(r["maximo"]), str(r["momento_maximo"])[:16]) + nota), []
 
 
 def responder(historial):
@@ -70,7 +93,7 @@ def responder(historial):
         msgs = [{"role": m["role"], "content": m["content"]} for m in historial[-10:]]
         usadas = []
         for _ in range(5):                       # máximo 5 rondas de herramientas
-            r = cli.messages.create(model=MODELO, max_tokens=700, system=SISTEMA,
+            r = cli.messages.create(model=MODELO, max_tokens=800, system=SISTEMA,
                                     tools=HERRAMIENTAS, messages=msgs)
             if r.stop_reason != "tool_use":
                 return "".join(b.text for b in r.content if b.type == "text"), usadas

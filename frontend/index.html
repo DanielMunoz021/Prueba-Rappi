@@ -3,115 +3,228 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Disponibilidad de tiendas · Dashboard + Chatbot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
-:root{--or:#ff441f;--bg:#f6f6f7;--tx:#1d1d1f;--mu:#6b6b72;--bd:#e3e3e6}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,sans-serif;background:var(--bg);color:var(--tx)}
-header{background:#fff;border-bottom:1px solid var(--bd);padding:14px 24px;display:flex;align-items:center;gap:12px}
-header b{color:var(--or);font-size:20px}header span{color:var(--mu);font-size:14px}
-.wrap{display:grid;grid-template-columns:1fr 380px;gap:16px;padding:16px 24px;align-items:start}
-@media(max-width:1000px){.wrap{grid-template-columns:1fr}}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:12px}
-.card{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:14px}
-.kpi small{color:var(--mu);display:block;font-size:12px}.kpi b{font-size:22px}
-.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:12px}
-.filters label{font-size:12px;color:var(--mu);display:flex;flex-direction:column;gap:3px}
-input,select,button{font:inherit;padding:7px 9px;border:1px solid var(--bd);border-radius:8px;background:#fff}
-button.p{background:var(--or);color:#fff;border:0;cursor:pointer}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
-@media(max-width:700px){.grid2{grid-template-columns:1fr}}
-h3{margin:0 0 8px;font-size:15px}
-table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:6px 8px;border-bottom:1px solid var(--bd);text-align:right}
-th:first-child,td:first-child{text-align:left}th{color:var(--mu);cursor:pointer;font-weight:600}
-tr.sel td{background:#fff1ee}
-.chat{position:sticky;top:12px;display:flex;flex-direction:column;height:calc(100vh - 100px);min-height:420px}
-#msgs{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:4px}
-.m{max-width:90%;padding:8px 11px;border-radius:12px;font-size:14px;line-height:1.4;white-space:pre-wrap}
-.u{align-self:flex-end;background:var(--or);color:#fff}.b{align-self:flex-start;background:#f0f0f2}
-.t{font-size:11px;color:var(--mu);margin-top:4px}
-.sug{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.sug button{font-size:12px;padding:4px 8px;cursor:pointer}
-.row{display:flex;gap:6px}.row input{flex:1}
+:root{--or:#ff441f;--or2:#ff7a45;--bg:#f4f5f7;--tx:#16171a;--mu:#6b7080;--bd:#e6e8ee;--red:#d92d20}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,Segoe UI,sans-serif;background:var(--bg);color:var(--tx);-webkit-font-smoothing:antialiased}
+header{background:linear-gradient(120deg,#ff441f,#ff7a45);color:#fff;padding:18px 28px;display:flex;align-items:center;gap:14px;box-shadow:0 2px 12px rgba(255,68,31,.25)}
+header .ic{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.2);display:grid;place-items:center}
+header h1{margin:0;font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.1}header span{display:block;color:rgba(255,255,255,.88);font-size:13px;font-weight:500;margin-top:3px}
+.wrap{display:grid;grid-template-columns:1fr 400px;gap:18px;padding:18px 24px;align-items:start}
+@media(max-width:1100px){.wrap{grid-template-columns:1fr}.chat{position:static!important;height:560px!important}}
+main>*{margin-bottom:14px}
+.card{background:#fff;border:1px solid var(--bd);border-radius:16px;padding:18px;box-shadow:0 1px 2px rgba(16,24,40,.04),0 4px 16px rgba(16,24,40,.04)}
+h2{margin:0 0 2px;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mu)}
+h3{margin:0;font-size:15px;font-weight:700;letter-spacing:-.01em}
+.sub{color:var(--mu);font-size:12.5px;margin:2px 0 12px}
+.ins{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.in{border-radius:14px;padding:14px 16px;background:#fff;border:1px solid var(--bd);display:flex;gap:12px;align-items:flex-start}
+.in .e{font-size:22px;line-height:1}.in small{display:block;color:var(--mu);font-size:12px;font-weight:600}
+.in b{display:block;font-size:17px;font-weight:800;letter-spacing:-.02em;margin:2px 0}.in span{font-size:12.5px;color:var(--mu)}
+.in.alert{background:#fff4f2;border-color:#ffd2ca}.in.alert b{color:var(--red)}
+.in a{color:var(--or);font-weight:600;font-size:12.5px;cursor:pointer;text-decoration:none}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi{border-top:3px solid var(--or)}.kpi small{color:var(--mu);display:block;font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}.kpi b{font-size:22px;font-weight:800;letter-spacing:-.02em}
+.bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-size:12.5px;font-weight:600;padding:6px 11px;border:1px solid var(--bd);border-radius:999px;background:#fff;cursor:pointer;color:#3a3d48;transition:.15s}
+.chip:hover{border-color:var(--or);color:var(--or)}.chip.on{background:var(--or);border-color:var(--or);color:#fff}
+.seg{display:inline-flex;border:1px solid var(--bd);border-radius:10px;overflow:hidden}
+.seg button{font:inherit;font-size:12.5px;font-weight:600;border:0;background:#fff;padding:6px 12px;cursor:pointer;color:#3a3d48;border-right:1px solid var(--bd)}
+.seg button:last-child{border-right:0}.seg button.on{background:#16171a;color:#fff}
+.lbl{font-size:11.5px;color:var(--mu);font-weight:600;margin-bottom:5px;text-transform:uppercase;letter-spacing:.04em}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:800px){.grid2{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:7px 8px;border-bottom:1px solid var(--bd);text-align:right}
+th:first-child,td:first-child{text-align:left}th{color:var(--mu);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.03em}
+tr[onclick]{cursor:pointer}tr[onclick]:hover td{background:#fff4f0}
+.dl{font:inherit;font-size:12px;font-weight:600;border:1px solid var(--bd);background:#fff;border-radius:8px;padding:5px 10px;cursor:pointer}.dl:hover{border-color:var(--or);color:var(--or)}
+.hm{display:grid;grid-template-columns:54px repeat(24,1fr);gap:2px;font-size:10.5px;color:var(--mu)}
+.hm .c{height:24px;border-radius:4px;cursor:pointer;background:#f1f2f6}.hm .c:hover{outline:2px solid #16171a}
+.hm .d{display:flex;align-items:center;font-weight:600}.hm .h{text-align:center}
+.leg{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--mu);margin-top:10px}
+.leg i{display:block;width:140px;height:8px;border-radius:4px;background:linear-gradient(90deg,#fff1ee,#ff441f)}
+/* chat */
+.chat{position:sticky;top:14px;display:flex;flex-direction:column;height:calc(100vh - 100px);min-height:460px;padding:0;overflow:hidden}
+.ch{padding:14px 18px;border-bottom:1px solid var(--bd);display:flex;gap:10px;align-items:center}
+.av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#ff441f,#ff7a45);display:grid;place-items:center;color:#fff;flex:none}
+.ch b{display:block;font-size:14.5px}.ch small{color:var(--mu);font-size:12px;display:flex;align-items:center;gap:5px}.ch small:before{content:"";width:7px;height:7px;border-radius:50%;background:#16a34a}
+#msgs{flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:16px 16px 6px;scroll-behavior:smooth}
+.m{max-width:90%;padding:10px 13px;border-radius:16px;font-size:14px;line-height:1.55;animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.u{align-self:flex-end;background:var(--or);color:#fff;border-bottom-right-radius:4px}
+.b{align-self:flex-start;background:#f1f2f6;border-bottom-left-radius:4px}.m b{font-weight:700}
+.m ul{margin:6px 0 2px;padding-left:18px}.m li{margin:2px 0}
+.t{font-size:11px;color:var(--mu);margin-top:6px}
+.dots span{display:inline-block;width:7px;height:7px;margin:0 2px;border-radius:50%;background:#9aa0b0;animation:bl 1.1s infinite}
+.dots span:nth-child(2){animation-delay:.18s}.dots span:nth-child(3){animation-delay:.36s}
+@keyframes bl{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+.sug{display:flex;flex-wrap:wrap;gap:6px;padding:4px 16px 10px}
+.sug button{font:inherit;font-size:12.5px;padding:6px 11px;border-radius:999px;background:#fff7f4;border:1px solid #ffd5c8;cursor:pointer;color:#8a2a12}.sug button:hover{background:#ffeae3}
+.row{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--bd)}
+.row input{flex:1;font:inherit;padding:10px 14px;border:1px solid var(--bd);border-radius:999px}.row input:focus{outline:2px solid rgba(255,68,31,.25);border-color:var(--or)}
+.row button{font:inherit;font-weight:700;border:0;background:var(--or);color:#fff;border-radius:999px;padding:0 18px;cursor:pointer}.row button:disabled{opacity:.5;cursor:wait}
 </style></head>
 <body>
-<header><b>Rappi</b><span>Disponibilidad de tiendas · 1–11 feb 2026 · horas de Colombia</span></header>
+<header><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M6 20V10m6 10V4m6 16v-7"/></svg></div><div><h1>Disponibilidad de tiendas</h1><span>Monitoreo sintético · 1–11 feb 2026 · horas de Colombia (GMT-5)</span></div></header>
 <div class="wrap">
  <main>
+  <section><h2>Lo más importante</h2><div class="ins" id="ins" style="margin-top:8px"></div></section>
   <div class="kpis" id="kpis"></div>
-  <div class="card filters">
-    <label>Desde<input type="date" id="ini"></label>
-    <label>Hasta<input type="date" id="fin"></label>
-    <label>Resolución<select id="res"><option value="5min">5 min</option><option value="30min">30 min</option><option value="1h" selected>1 hora</option><option value="1D">1 día</option></select></label>
-    <button class="p" onclick="cargar()">Aplicar</button><button onclick="reset()">Todo el periodo</button>
+
+  <div class="card">
+    <div class="bar">
+      <div><div class="lbl">¿Qué día quieres ver?</div><div class="chips" id="dias"></div></div>
+      <div><div class="lbl">Nivel de detalle</div><div class="seg" id="res"></div></div>
+    </div>
   </div>
-  <div class="card"><h3>Tiendas visibles en el tiempo (promedio por intervalo)</h3><canvas id="c1" height="110"></canvas></div>
+
+  <div class="card"><h3 id="t1">Tiendas visibles en el tiempo</h3><div class="sub" id="s1">Cada punto es el promedio de tiendas visibles en ese intervalo. Pasa el mouse para ver el valor exacto.</div><canvas id="c1" height="105"></canvas></div>
+
+  <div class="card"><h3>Mapa de calor: ¿cuándo hay más tiendas visibles?</h3><div class="sub">Cada fila es un día y cada columna una hora. Más oscuro = más tiendas visibles. Haz clic en una fila para verla en detalle.</div><div class="hm" id="hm"></div><div class="leg"><span>Pocas</span><i></i><span>Muchas</span></div></div>
+
   <div class="grid2">
-    <div class="card"><h3>Por día: promedio y pico <small style="color:#6b6b72">(clic en un día para ver su curva por hora)</small></h3><canvas id="c2" height="170"></canvas></div>
-    <div class="card"><h3 id="t3">Perfil por hora del día (todos los días)</h3><canvas id="c3" height="170"></canvas></div>
+    <div class="card"><h3>Comparación por día</h3><div class="sub">Promedio y pico de cada día. Haz clic en una barra para ver ese día.</div><canvas id="c2" height="170"></canvas></div>
+    <div class="card"><h3 id="t3">Curva típica por hora</h3><div class="sub" id="s3">Promedio por hora de todos los días.</div><canvas id="c3" height="170"></canvas></div>
   </div>
+
   <div class="grid2">
-    <div class="card"><h3>Detalle diario</h3><table id="tb"></table></div>
-    <div class="card"><h3>Caídas bruscas (≥15 % entre ventanas de 10 min)</h3><table id="cd"></table></div>
+    <div class="card"><div class="bar"><h3>Detalle por día</h3><button class="dl" onclick="descargar()">⬇ Descargar CSV</button></div><div class="sub">Haz clic en una fila para verla en la gráfica.</div><table id="tb"></table></div>
+    <div class="card"><h3>Caídas bruscas</h3><div class="sub">Momentos en que bajó ≥15 % en 10 minutos.</div><table id="cd"></table></div>
   </div>
  </main>
+
  <aside class="card chat">
-  <h3>Asistente de datos</h3>
-  <div id="msgs"><div class="m b">Hola 👋 Pregúntame sobre los datos del dashboard: picos, comparaciones entre días, caídas, valores a una hora concreta…</div></div>
+  <div class="ch"><div class="av"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.5A8 8 0 1 1 21 12z"/></svg></div><div><b>Asistente de datos</b><small>En línea · responde con los datos reales</small></div></div>
+  <div id="msgs"></div>
   <div class="sug" id="sug"></div>
-  <div class="row"><input id="q" placeholder="Escribe tu pregunta…" onkeydown="if(event.key==='Enter')enviar()"><button class="p" onclick="enviar()">Enviar</button></div>
+  <div class="row"><input id="q" placeholder="Escríbeme lo que quieras saber…" autocomplete="off" onkeydown="if(event.key==='Enter')enviar()"><button id="go" onclick="enviar()">Enviar</button></div>
  </aside>
 </div>
 <script>
-const fmt=n=>Number(n).toLocaleString('es-CO');
-let c1,c2,c3,diarios=[],hist=[];
+Chart.defaults.font.family='Inter,system-ui,sans-serif';Chart.defaults.color='#6b7080';Chart.defaults.borderColor='#eceef3';
 const $=id=>document.getElementById(id);
+const fmt=n=>Number(n).toLocaleString('es-CO');
+const M=n=>(n/1e6).toFixed(1).replace('.',',')+' M';
+const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const fd=d=>`${+d.slice(8,10)} ${MES[+d.slice(5,7)-1]}`;
+const hora12=t=>{let h=+t.slice(11,13),m=t.slice(14,16);const ap=h>=12?'p. m.':'a. m.';h=h%12||12;return `${h}:${m} ${ap}`};
 async function api(u){const r=await fetch(u);if(!r.ok)throw new Error(await r.text());return r.json()}
+let c1,c2,c3,diarios=[],hist=[],incidente=null,dia=null,res='1h';
+
+/* ---------- selector de día y detalle ---------- */
+const RES=[['5min','5 min'],['30min','30 min'],['1h','1 hora'],['1D','1 día']];
+function pintaControles(){
+  $('dias').innerHTML=`<button class="chip ${dia?'':'on'}" onclick="selDia(null)">Todo el periodo</button>`+
+    diarios.map(d=>`<button class="chip ${dia===d.dia?'on':''}" onclick="selDia('${d.dia}')">${fd(d.dia)}</button>`).join('');
+  $('res').innerHTML=RES.map(([v,l])=>`<button class="${res===v?'on':''}" onclick="selRes('${v}')">${l}</button>`).join('');
+}
+function selDia(d){dia=d;res=d?'5min':'1h';pintaControles();cargar();perfil(d)}
+function selRes(v){res=v;pintaControles();cargar()}
+
+/* ---------- gráfica principal con marca del incidente ---------- */
+const marca={id:'marca',afterDatasetsDraw(ch){
+  const inc=ch.$inc;if(!inc)return;const x=ch.scales.x.getPixelForValue(inc.i),a=ch.chartArea,c=ch.ctx;
+  c.save();c.strokeStyle='#d92d20';c.setLineDash([5,4]);c.lineWidth=1.5;c.beginPath();c.moveTo(x,a.top);c.lineTo(x,a.bottom);c.stroke();
+  c.setLineDash([]);c.fillStyle='#d92d20';c.font='600 11px Inter';const txt='⚠ Incidente';const w=c.measureText(txt).width;
+  const px=Math.min(x+6,a.right-w-4);c.fillText(txt,px,a.top+12);c.restore()}};
+async function cargar(){
+  const q=new URLSearchParams({resolucion:res});if(dia){q.set('inicio',dia);q.set('fin',dia)}
+  const s=await api('/api/serie?'+q);
+  const lab=s.ts.map(t=>t.slice(5,16).replace('T',' '));
+  $('t1').textContent=dia?`Tiendas visibles · ${fd(dia)}`:'Tiendas visibles en el tiempo';
+  if(c1)c1.destroy();
+  c1=new Chart($('c1'),{type:'line',data:{labels:lab,datasets:[{label:'Tiendas visibles',data:s.v,borderColor:'#ff441f',backgroundColor:'rgba(255,68,31,.08)',fill:true,pointRadius:0,borderWidth:1.6,tension:.2}]},
+   options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+fmt(c.parsed.y)+' tiendas visibles'}}},scales:{x:{ticks:{maxTicksLimit:10,maxRotation:0}},y:{ticks:{callback:v=>fmt(v)}}},interaction:{intersect:false,mode:'index'}},plugins:[marca]});
+  c1.$inc=null;
+  if(incidente&&s.ts.length){const t=incidente.momento;if(t>=s.ts[0]&&t<=s.ts[s.ts.length-1]){const i=s.ts.findIndex(x=>x>=t);if(i>=0)c1.$inc={i};}}
+  c1.update('none');
+}
+
+/* ---------- resumen, hallazgos y KPIs ---------- */
 async function resumen(){
   const r=await api('/api/resumen');
-  $('ini').min=$('fin').min=r.desde.slice(0,10);$('ini').max=$('fin').max=r.hasta.slice(0,10);
-  $('kpis').innerHTML=[['Promedio',fmt(r.promedio)],['Máximo',fmt(r.maximo)],['Momento del máximo',r.momento_maximo.replace('T',' ').slice(5,16)],['Mínimo',fmt(r.minimo)],['Mediciones',fmt(r.puntos)]]
+  $('kpis').innerHTML=[['Promedio',fmt(r.promedio)],['Máximo',fmt(r.maximo)],['Momento del máximo',fd(r.momento_maximo.slice(0,10))+' · '+hora12(r.momento_maximo)],['Mínimo',fmt(r.minimo)],['Mediciones',fmt(r.puntos)]]
    .map(([a,b])=>`<div class="card kpi"><small>${a}</small><b>${b}</b></div>`).join('');
 }
-async function cargar(){
-  const q=new URLSearchParams({resolucion:$('res').value});
-  if($('ini').value)q.set('inicio',$('ini').value);if($('fin').value)q.set('fin',$('fin').value);
-  const s=await api('/api/serie?'+q);
-  const lab=s.ts.map(t=>t.replace('T',' ').slice(5,16));
-  if(c1)c1.destroy();
-  c1=new Chart($('c1'),{type:'line',data:{labels:lab,datasets:[{label:'Tiendas visibles',data:s.v,borderColor:'#ff441f',backgroundColor:'rgba(255,68,31,.08)',fill:true,pointRadius:0,borderWidth:1.5,tension:.2}]},
-   options:{plugins:{legend:{display:false}},scales:{x:{ticks:{maxTicksLimit:10}},y:{ticks:{callback:v=>fmt(v)}}},interaction:{intersect:false,mode:'index'}}});
+async function hallazgos(){
+  const best=[...diarios].sort((a,b)=>b.promedio-a.promedio)[0];
+  const h=await api('/api/horario');const pk=h.reduce((a,b)=>b.promedio>a.promedio?b:a);
+  const c=await api('/api/caidas?min_pct=15&limite=8');
+  incidente=c.length?c.reduce((a,b)=>Math.abs(b.caida_pct)>Math.abs(a.caida_pct)?b:a):null;
+  let html=`<div class="in"><div class="e">🏆</div><div><small>Mejor día</small><b>${fd(best.dia)}</b><span>Promedio de ${M(best.promedio)} tiendas visibles</span></div></div>
+  <div class="in"><div class="e">⏰</div><div><small>Hora pico habitual</small><b>${pk.hora}:00 – ${pk.hora+1}:00</b><span>Cuando más tiendas están visibles</span></div></div>`;
+  if(incidente)html+=`<div class="in alert"><div class="e">⚠️</div><div><small>Incidente detectado</small><b>−${Math.abs(incidente.caida_pct)} % el ${fd(incidente.momento.slice(0,10))}, ${hora12(incidente.momento)}</b><span>De ${M(incidente.antes)} a ${M(incidente.despues)} tiendas.</span> <a onclick="verIncidente()">Ver en la gráfica →</a></div></div>`;
+  $('ins').innerHTML=html;
+  $('cd').innerHTML='<tr><th>Momento</th><th>Caída</th><th>Antes → Después</th></tr>'+(c.length?c.map(x=>`<tr onclick="verIncidente('${x.momento}')"><td>${fd(x.momento.slice(0,10))} ${hora12(x.momento)}</td><td style="color:var(--red);font-weight:600">−${Math.abs(x.caida_pct)} %</td><td>${fmt(x.antes)} → ${fmt(x.despues)}</td></tr>`).join(''):'<tr><td colspan=3>Sin caídas de ese tamaño</td></tr>');
 }
+function verIncidente(t){const m=t||incidente.momento;selDia(m.slice(0,10));window.scrollTo({top:0,behavior:'smooth'})}
+
+/* ---------- gráficas por día ---------- */
 async function diario(){
   diarios=await api('/api/diario');
+  pintaControles();
   if(c2)c2.destroy();
-  c2=new Chart($('c2'),{type:'bar',data:{labels:diarios.map(d=>d.dia.slice(5)),datasets:[{label:'Promedio',data:diarios.map(d=>d.promedio),backgroundColor:'#ffb199'},{label:'Máximo',data:diarios.map(d=>d.maximo),backgroundColor:'#ff441f'}]},
-   options:{scales:{y:{ticks:{callback:v=>fmt(v)}}},onClick:(e,els)=>{if(els.length)perfil(diarios[els[0].index].dia)}}});
-  $('tb').innerHTML='<tr><th>Día</th><th>Prom.</th><th>Máx.</th><th>Hora pico</th></tr>'+diarios.map(d=>`<tr onclick="perfil('${d.dia}')" style="cursor:pointer"><td>${d.dia}</td><td>${fmt(d.promedio)}</td><td>${fmt(d.maximo)}</td><td>${d.hora_pico}</td></tr>`).join('');
+  c2=new Chart($('c2'),{type:'bar',data:{labels:diarios.map(d=>fd(d.dia)),datasets:[{label:'Promedio',data:diarios.map(d=>d.promedio),backgroundColor:'#ffb199',borderRadius:5},{label:'Pico',data:diarios.map(d=>d.maximo),backgroundColor:'#ff441f',borderRadius:5}]},
+   options:{plugins:{legend:{position:'bottom'}},scales:{y:{ticks:{callback:v=>M(v)}}},onClick:(e,els)=>{if(els.length)selDia(diarios[els[0].index].dia)}}});
+  $('tb').innerHTML='<tr><th>Día</th><th>Promedio</th><th>Pico</th><th>Hora pico</th></tr>'+diarios.map(d=>`<tr onclick="selDia('${d.dia}')"><td>${fd(d.dia)}</td><td>${fmt(d.promedio)}</td><td>${fmt(d.maximo)}</td><td>${d.hora_pico}</td></tr>`).join('');
 }
-async function perfil(dia){
-  const p=await api('/api/horario'+(dia?'?dia='+dia:''));
-  $('t3').textContent=dia?`Perfil por hora · ${dia}`:'Perfil por hora del día (todos los días)';
+async function perfil(d){
+  const p=await api('/api/horario'+(d?'?dia='+d:''));
+  $('t3').textContent=d?`Curva por hora · ${fd(d)}`:'Curva típica por hora';
+  $('s3').textContent=d?'Promedio de tiendas visibles en cada hora de ese día.':'Promedio por hora de todos los días.';
   if(c3)c3.destroy();
-  c3=new Chart($('c3'),{type:'line',data:{labels:p.map(x=>x.hora+':00'),datasets:[{data:p.map(x=>x.promedio),borderColor:'#1d1d1f',pointRadius:2,tension:.3}]},options:{plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>fmt(v)}}}}});
+  c3=new Chart($('c3'),{type:'line',data:{labels:p.map(x=>x.hora+':00'),datasets:[{data:p.map(x=>x.promedio),borderColor:'#16171a',backgroundColor:'rgba(22,23,26,.06)',fill:true,pointRadius:2,tension:.3}]},options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+fmt(c.parsed.y)}}},scales:{y:{ticks:{callback:v=>M(v)}}}}});
 }
-async function caidas(){
-  const c=await api('/api/caidas?min_pct=15&limite=8');
-  $('cd').innerHTML='<tr><th>Momento</th><th>Caída</th><th>Antes→Después</th></tr>'+(c.length?c.map(x=>`<tr><td>${x.momento.replace('T',' ').slice(5,16)}</td><td>${x.caida_pct}%</td><td>${fmt(x.antes)}→${fmt(x.despues)}</td></tr>`).join(''):'<tr><td colspan=3>Sin caídas de ese tamaño</td></tr>');
+async function mapaCalor(){
+  const s=await api('/api/serie?resolucion=1h');const g={};let mx=1;
+  s.ts.forEach((t,i)=>{const d=t.slice(0,10),h=+t.slice(11,13);(g[d]=g[d]||{});(g[d][h]=g[d][h]||[]).push(s.v[i]);});
+  Object.values(g).forEach(o=>Object.keys(o).forEach(h=>{o[h]=o[h].reduce((a,b)=>a+b,0)/o[h].length;mx=Math.max(mx,o[h])}));
+  let h='<div></div>'+[...Array(24).keys()].map(i=>`<div class="h">${i%3===0?i:''}</div>`).join('');
+  Object.keys(g).sort().forEach(d=>{h+=`<div class="d">${fd(d)}</div>`;for(let i=0;i<24;i++){const v=g[d][i];
+    h+=v==null?`<div class="c" title="${fd(d)} ${i}:00 · sin datos" onclick="selDia('${d}')"></div>`:`<div class="c" style="background:rgba(255,68,31,${(.08+.92*v/mx).toFixed(2)})" title="${fd(d)} ${i}:00 · ${fmt(Math.round(v))} tiendas" onclick="selDia('${d}')"></div>`}});
+  $('hm').innerHTML=h;
 }
-function reset(){$('ini').value=$('fin').value='';cargar()}
-function add(t,cl,extra){const d=document.createElement('div');d.className='m '+cl;d.textContent=t;
+function descargar(){
+  const rows=[['dia','promedio','maximo','hora_pico','minimo','mediciones'],...diarios.map(d=>[d.dia,d.promedio,d.maximo,d.hora_pico,d.minimo,d.mediciones])];
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'}));a.download='detalle_diario.csv';a.click();
+}
+
+/* ---------- chat ---------- */
+const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function md(t){
+  const L=esc(t).split('\n');let o='',ul=false;
+  for(const l of L){const li=l.match(/^\s*[-•*]\s+(.*)/);
+    if(li){if(!ul){o+='<ul>';ul=true}o+='<li>'+li[1]+'</li>'}else{if(ul){o+='</ul>';ul=false}o+=l.trim()?'<div>'+l+'</div>':'<div style="height:6px"></div>'}}
+  if(ul)o+='</ul>';return o.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+}
+function add(t,cl,extra,html){const d=document.createElement('div');d.className='m '+cl;d.innerHTML=html||md(t);
   if(extra){const e=document.createElement('div');e.className='t';e.textContent=extra;d.appendChild(e)}
   $('msgs').appendChild(d);$('msgs').scrollTop=1e9;return d}
+function sugerencias(l){$('sug').innerHTML='';l.forEach(s=>{const b=document.createElement('button');b.textContent=s;b.onclick=()=>enviar(s);$('sug').appendChild(b)})}
+const INICIAL=['¿Cuál fue el mejor día?','¿Qué pasó el 10 de febrero hacia las 3:30 pm?','Compara el 4 y el 8 de febrero','¿A qué hora suele ser el pico?'];
+function siguientes(h){
+  const n=(h||[]).map(x=>x.herramienta);
+  if(n.includes('ranking_dias'))return['Compara el 6 y el 10 de febrero','¿A qué hora fue el pico ese día?'];
+  if(n.includes('caidas_bruscas')||n.includes('valor_en_momento'))return['¿Cuánto tardó en recuperarse?','¿Hubo otras caídas importantes?'];
+  if(n.includes('comparar_dias'))return['¿Cuál de los dos tuvo la caída más fuerte?','¿A qué hora fue el pico de cada uno?'];
+  if(n.includes('perfil_por_hora'))return['¿Y cuál es la hora más baja?','¿Qué pasó el 10 de febrero hacia las 3:30 pm?'];
+  return['¿Qué fue lo más raro en los datos?','¿Cuál fue el mejor día?'];
+}
 async function enviar(txt){
-  const q=txt||$('q').value.trim();if(!q)return;$('q').value='';
-  add(q,'u');hist.push({role:'user',content:q});const w=add('Pensando…','b');
+  const q=(typeof txt==='string'?txt:$('q').value).trim();if(!q||$('go').disabled)return;$('q').value='';$('sug').innerHTML='';
+  add(q,'u');hist.push({role:'user',content:q});$('go').disabled=true;
+  const w=add('','b','','<span class="dots"><span></span><span></span><span></span></span>');
   try{
     const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mensajes:hist})});
     const d=await r.json();if(!r.ok)throw new Error(d.detail||'error');
-    w.remove();add(d.respuesta,'b',d.herramientas&&d.herramientas.length?'🔎 Consultó: '+d.herramientas.map(h=>h.herramienta).join(', '):'');
-    hist.push({role:'assistant',content:d.respuesta});
-  }catch(e){w.textContent='Error: '+e.message}
+    w.remove();add(d.respuesta,'b',d.herramientas&&d.herramientas.length?'🔎 Consulté los datos: '+[...new Set(d.herramientas.map(h=>h.herramienta))].join(', '):'');
+    hist.push({role:'assistant',content:d.respuesta});sugerencias(siguientes(d.herramientas));
+  }catch(e){w.remove();add('Uy, algo falló al consultar los datos. ¿Lo intentamos de nuevo?','b');sugerencias(INICIAL.slice(0,2))}
+  $('go').disabled=false;$('q').focus();
 }
-['¿Cuál fue el día con más tiendas visibles?','Compara el 4 y el 8 de febrero','¿A qué hora suele ser el pico?','¿Qué pasó el 10 de febrero hacia las 3:30 pm?','¿Cuántas tiendas había el 5 de febrero a las 3 pm?']
- .forEach(s=>{const b=document.createElement('button');b.textContent=s;b.onclick=()=>enviar(s);$('sug').appendChild(b)});
-resumen();cargar();diario();perfil();caidas();
+add('¡Hola! 👋 Soy tu asistente de datos. Pregúntame lo que quieras sobre la disponibilidad de tiendas: picos, comparaciones entre días, caídas o cuántas tiendas había a una hora concreta.','b');
+sugerencias(INICIAL);
+(async()=>{await diario();resumen();await hallazgos();cargar();perfil();mapaCalor()})();
 </script></body></html>
