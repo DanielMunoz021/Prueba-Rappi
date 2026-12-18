@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import List
+from typing import List, Optional
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -15,6 +15,7 @@ class Mensaje(BaseModel):
 
 class Chat(BaseModel):
     mensajes: List[Mensaje]
+    vista: Optional[str] = None
 
 
 @app.get("/salud")
@@ -48,7 +49,7 @@ def caidas(min_pct: float = 30, limite: int = 10): return data.caidas(min_pct, l
 def chat(c: Chat):
     if not c.mensajes or not c.mensajes[-1].content.strip():
         raise HTTPException(400, "Mensaje vacío")
-    texto, usadas = ai.responder([m.model_dump() for m in c.mensajes])
+    texto, usadas = ai.responder([m.model_dump() for m in c.mensajes], c.vista)
     return {"respuesta": texto, "herramientas": usadas}
 
 

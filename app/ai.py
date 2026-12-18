@@ -21,8 +21,13 @@ Escribe los números con punto de miles (3.208.767), las horas en formato 12 h (
 "6 de febrero". Usa **negrita** solo para la cifra o la fecha clave. Si hay una caída o un hallazgo raro,
 explica qué significa en términos simples (tiendas que dejaron de estar visibles para los clientes).
 Termina, solo cuando sea útil, con una pregunta corta que invite a seguir (por ejemplo, comparar con otro día).
-DASHBOARD: si el usuario pide ver, mostrar o comparar días, llama además a mostrar_en_dashboard y di
-brevemente que ya lo ve en la gráfica (por ejemplo "Ya te lo dejé en la gráfica").
+FOCO: responde SOLO a la última pregunta del usuario. El historial sirve únicamente para entender referencias
+como "ese día" o "y el otro". No retomes comparaciones o temas anteriores si no los pidió ahora, y no cuentes
+tu proceso interno (nada de "ya reconfirmé", "como te di antes" ni "voy a consultar"). Si "el incidente" no se
+aclara, es la caída del 10 de febrero hacia las 3:30 p. m.
+DASHBOARD: llama a mostrar_en_dashboard SOLO cuando el usuario pida explícitamente ver, mostrar o comparar días
+("muéstrame", "ver", "compara"); nunca para explicaciones o preguntas de cifras. Si la llamas, di brevemente
+que ya lo ve en la gráfica. Usa la sección VISTA ACTUAL (si existe) para resolver "este día", "ese día" o "aquí".
 REGLAS: usa siempre las herramientas para obtener cifras; nunca inventes números. Si piden algo que los datos
 no tienen (por ejemplo, por ciudad o por tienda), dilo con naturalidad y ofrece lo que sí puedes responder.
 Si el mensaje es un saludo o charla, responde breve y amable."""
@@ -78,7 +83,7 @@ def _respaldo(pregunta):
         if isinstance(d, dict) and "promedio" in d:
             return (f"El {d.get('dia', fecha.group())} hubo en promedio **{_n(d['promedio'])}** tiendas visibles, "
                     f"con un pico de **{_n(d['maximo'])}** a las {d.get('hora_pico', '')}." + nota), []
-    if "caída" in p or "caida" in p or "cayó" in p:
+    if "caída" in p or "caida" in p or "cayó" in p or "incidente" in p:
         c = data.caidas(30, 3)
         if c:
             lin = "\n".join(f"- {x['momento'][:16]}: bajó {abs(x['caida_pct'])} % ({_n(x['antes'])} → {_n(x['despues'])})" for x in c)
@@ -91,7 +96,7 @@ def _respaldo(pregunta):
             % (_n(r["promedio"]), _n(r["maximo"]), str(r["momento_maximo"])[:16]) + nota), []
 
 
-def responder(historial):
+def responder(historial, vista=None):
     """historial: lista de {role, content}. Devuelve (texto, herramientas_usadas)."""
     clave = os.getenv("ANTHROPIC_API_KEY")
     ultima = historial[-1]["content"]
@@ -102,11 +107,25 @@ def responder(historial):
         cli = anthropic.Anthropic(api_key=clave)
         msgs = [{"role": m["role"], "content": m["content"]} for m in historial[-10:]]
         usadas = []
+        sistema = SISTEMA + (f"\n\nVISTA ACTUAL del dashboard del usuario: {vista}" if vista else "")
+
+        def _texto(r):
+            return "".join(b.text for b in r.content if b.type == "text").strip()
+
         for _ in range(5):                       # máximo 5 rondas de herramientas
-            r = cli.messages.create(model=MODELO, max_tokens=800, system=SISTEMA,
+            r = cli.messages.create(model=MODELO, max_tokens=1500, system=sistema,
                                     tools=HERRAMIENTAS, messages=msgs)
             if r.stop_reason != "tool_use":
-                return "".join(b.text for b in r.content if b.type == "text"), usadas
+                t = _texto(r)
+                if not t and usadas:             # la IA no redactó nada: la obligamos a responder en texto
+                    msgs.append({"role": "assistant", "content": r.content or [{"type": "text", "text": "."}]})
+                    msgs.append({"role": "user", "content": "Responde ahora en texto, en lenguaje natural, con lo que obtuviste."})
+                    r2 = cli.messages.create(model=MODELO, max_tokens=1500, system=sistema, tools=HERRAMIENTAS,
+                                             tool_choice={"type": "none"}, messages=msgs)
+                    t = _texto(r2)
+                if not t:                        # último recurso: respuesta por reglas, nunca vacía
+                    t = _respaldo(ultima)[0].replace("\n\n(Modo básico: el asistente de IA no está disponible ahora mismo.)", "")
+                return t, usadas
             msgs.append({"role": "assistant", "content": r.content})
             resultados = []
             for b in r.content:
